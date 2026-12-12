@@ -1,5 +1,13 @@
 # Component builder: implementation plan
 
+## Runtime update — Vercel AI SDK
+
+The current runtime replaces Pi with `ai@7.1.5`, `@ai-sdk/azure@4.0.142` and `@ai-sdk/google@4.0.139`. It uses `streamText`, Zod `tool` schemas, sequential tool execution, a 12-step limit and AbortController cancellation. The existing placement assembler, Jev ranking, SQLite/SSE UI, provider selector, usage ledger and Stripe gates are retained. Native AI SDK model messages are saved per completed step. Legacy visible conversations migrate on the next turn; raw Pi history stays archived in existing databases. The previous dependency and ambient-resource machinery are removed. No tests, builds or inference calls were run for this migration at the user's request.
+
+Documentation: [streaming](https://ai-sdk.dev/docs/ai-sdk-core/generating-text), [tool loops](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling), [Azure](https://ai-sdk.dev/providers/ai-sdk-providers/azure), [Google](https://ai-sdk.dev/providers/ai-sdk-providers/google). Direct providers are used, not implicit AI Gateway model strings. AI SDK 7 uses `instructions`, `onStepEnd`, `result.stream` and `isStepCount` rather than older examples' API names.
+
+## Historical plan (superseded where it names Pi)
+
 Status: the local demo is now implemented. See `../README.md` for the verified scope, setup, tests and limitations. The architecture below retains the original planning record; proposed features such as actual Connect transfers, a 30-day payout scheduler, real deployment isolation and comparative benchmarks are NOT implemented. Pi/Azure placement, Jev ranking, persistent SQLite sessions, component adapters, real test Checkout/webhook entitlement, paid ZIP export and labelled mock domain/deployment flows are implemented.
 
 ## Confirmed requirements

@@ -1,6 +1,6 @@
 # Recall
 
-A local component-placement studio: **Pi Coding Agent SDK + Azure OpenAI**, targeted **Jev** ranking through Cloudflare, a deterministic Next.js renderer, SQLite sessions and Stripe test-mode pay-to-export.
+A local component-placement studio: **Vercel AI SDK + Azure OpenAI/Gemini**, targeted **Jev** ranking through Cloudflare, a deterministic Next.js renderer, SQLite sessions and Stripe test-mode pay-to-export.
 
 ## Run
 
@@ -18,9 +18,9 @@ Open **http://127.0.0.1:3000**. Keep the host consistent: another process can bi
 
 ### Model configuration
 
-Use `.env.example` as the variable reference. Azure needs a key, endpoint and deployment. Pi is the actual agent loop—this is not an OpenAI call pretending to be a coding agent. Only `inspect_catalog`, `search_components` and `apply_plan` are allowed. No shell, write/read, ambient skills, MCP, extension or project-context discovery is exposed to the model.
+Use `.env.example` as the variable reference. Azure needs a key, endpoint and deployment. Vercel AI SDK Core runs the bounded tool loop using `streamText`, Zod-backed `tool` definitions and `isStepCount(12)`. Direct Azure and Google providers use your existing keys; Vercel AI Gateway is not required. Only `inspect_catalog`, `search_components` and `apply_plan` are allowed. No shell, write/read, ambient skills, MCP, extension or project-context discovery is exposed to the model.
 
-- **Pi/Azure:** interprets requests and produces component IDs, ordering, plain text and bounded props.
+- **AI SDK/Azure or Gemini:** interprets requests and produces component IDs, ordering, plain text and bounded props.
 - **Jev:** optionally reranks catalogue metadata using one batched Noul request. `inspect_catalog` is a cheaper exact/local alternative. A failed Jev call is not labelled as semantic success.
 - **Assembler:** imports existing pinned sources and wraps them in reviewed, fixed adapter templates. It does not regenerate component implementations or execute model-produced code.
 
@@ -28,7 +28,7 @@ Use `.env.example` as the variable reference. Azure needs a key, endpoint and de
 
 ### Choose the agent model
 
-The chat composer's **Agent model** dropdown offers your Azure deployment and **Gemini 2.5 Flash-Lite**. Both run through Pi Coding Agent SDK with the same restricted placement tools; Jev remains the optional ranking helper. Add `GEMINI_API_KEY` to `.env` to enable Gemini. The chosen model is persisted with the session when a run starts; existing sessions default to Azure, and conversation history is retained when switching.
+The chat composer's **Agent model** dropdown offers your Azure deployment and **Gemini 2.5 Flash-Lite**. Both run through Vercel AI SDK with the same restricted placement tools; Jev remains the optional ranking helper. Add `GEMINI_API_KEY` to `.env` to enable Gemini. The chosen model is persisted with the session when a run starts; existing sessions default to Azure, and conversation history is retained when switching.
 
 Usage is recorded separately as Azure, Gemini and Jev. Gemini defaults to standard paid text list-price estimates ($0.10/M input, $0.40/M output, $0.01/M cached input), with optional `GEMINI_*_USD_PER_MILLION` overrides. These are estimates, not proof that a free-tier request was billed.
 
@@ -62,7 +62,7 @@ The preview is a separate iframe URL, but **shares the local Next.js origin** an
 
 ### Sessions and costs
 
-The same `catalog/catalog.sqlite3` holds namespaced application tables, complete Pi session headers/entries, active leaf/compaction context, messages, durable SSE events, revisions, usage, frozen orders, entitlements and allocations. Each run creates a fresh Pi runtime from persisted SQLite history. Session switching/reload preserves composition and conversation; old work is not overwritten. One run per session; Stop aborts it; time/turn limits bound the loop. Interrupted runs are marked interrupted after restart rather than replayed automatically.
+The same `catalog/catalog.sqlite3` holds namespaced application tables, native AI SDK `ModelMessage` history (including tool calls/results), visible messages, durable SSE events, revisions, usage, frozen orders, entitlements and allocations. Each completed model step persists its native response messages and per-step usage transactionally. The server consumes the model stream independently of browser SSE connections. Existing Pi-era sessions are upgraded on their next prompt using their visible user/assistant conversation and authoritative current layout; legacy raw Pi entries/leaf metadata stay untouched in existing databases, but are not replayed as native AI SDK tool history. Session switching/reload preserves composition and conversation; old work is not overwritten. One run per session; Stop aborts it; time/turn limits bound the loop. Interrupted runs are marked interrupted after restart rather than replayed automatically.
 
 The catalogue DB becomes private mutable application data and is gitignored. A pre-application `.before-app.bak` is created before migration. Back up a running database using SQLite's backup API (not a raw file copy while WAL writes are active). Keep the `.runtime/pi/licence-signing.key` private and backed up if receipt signatures must remain verifiable.
 
@@ -77,7 +77,7 @@ components/preview/          Fixed composition renderer and adapter dispatch
 components/catalog/          Pinned upstream copies + original MIT notices
 lib/contracts.ts             Validated plan/data contracts
 lib/component-definitions.ts Trusted JSX adapter templates (not model output)
-lib/server/                  SQLite, Pi runtime, Jev, catalogue, costs, Stripe, ZIP export
+lib/server/                  SQLite, AI SDK tool loop, Jev, costs, Stripe, ZIP export
 catalog/                     Immutable downloaded sources + private SQLite database
 scripts/                     Catalogue seed/verify/integration and webhook helper
 tests/                       Core invariants and browser acceptance tests
@@ -98,7 +98,9 @@ python3 scripts/catalog.py verify
 
 Raw upstream files are excluded from app lint/TypeScript scopes; adapter copies are typechecked. Upstream copies are excluded from application-style lint rules to avoid rewriting third-party code to satisfy local opinions. The code written for the application is linted normally.
 
-## Verified in this implementation pass
+## Historical verification before the AI SDK migration
+
+The results below describe the earlier Pi-based implementation. The Vercel AI SDK replacement has **not been tested or built**, as requested. No model inference calls were made for the migration.
 
 - Azure/Pi built a seven-placement page using a real Jev call and deterministic plan application.
 - Real sandbox Checkout payment for $0.86 completed; the signed CLI-forwarded webhook granted five unique resource entitlements and recorded $0.50/$0.36 fixture creator liabilities. **No real money moved and no creator transfer occurred.**

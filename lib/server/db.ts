@@ -7,24 +7,23 @@ import { emptyPlan, type Plan, type WorkspaceSession } from "@/lib/contracts";
 
 const globalDb = globalThis as typeof globalThis & {
   recallDb?: DatabaseSync;
-  recallModelMigrated?: boolean;
+  recallAiStateMigrated?: boolean;
 };
-function migrateModel(d: DatabaseSync) {
-  if (globalDb.recallModelMigrated) return;
-  if (
-    !d
-      .prepare("PRAGMA table_info(app_sessions)")
-      .all()
-      .some((c) => c.name === "model")
-  )
+function migrateAgentState(d: DatabaseSync) {
+  if (globalDb.recallAiStateMigrated) return;
+  const columns = d.prepare("PRAGMA table_info(app_sessions)").all();
+  if (!columns.some((c) => c.name === "model"))
     d.exec(
       "ALTER TABLE app_sessions ADD COLUMN model TEXT NOT NULL DEFAULT 'azure'",
     );
-  globalDb.recallModelMigrated = true;
+  if (!columns.some((c) => c.name === "ai_messages"))
+    d.exec("ALTER TABLE app_sessions ADD COLUMN ai_messages TEXT");
+  // Preserve legacy pi_state/leaf columns in existing databases; never drop old history.
+  globalDb.recallAiStateMigrated = true;
 }
 export function db() {
   if (globalDb.recallDb) {
-    migrateModel(globalDb.recallDb);
+    migrateAgentState(globalDb.recallDb);
     return globalDb.recallDb;
   }
   const file =
@@ -40,7 +39,7 @@ export function db() {
   d.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS app_sessions (
       id TEXT PRIMARY KEY, title TEXT NOT NULL, updated TEXT NOT NULL, plan TEXT NOT NULL,
-      revision INTEGER NOT NULL DEFAULT 0, pi_state TEXT, leaf TEXT, domain TEXT, deployment TEXT);
+      revision INTEGER NOT NULL DEFAULT 0, ai_messages TEXT, domain TEXT, deployment TEXT);
     CREATE TABLE IF NOT EXISTS app_runs (
       id TEXT PRIMARY KEY, session_id TEXT NOT NULL REFERENCES app_sessions(id), owner TEXT NOT NULL,
       status TEXT NOT NULL, started INTEGER NOT NULL, error TEXT);
@@ -71,7 +70,7 @@ export function db() {
     CREATE INDEX IF NOT EXISTS app_messages_session ON app_messages(session_id,id);
     CREATE INDEX IF NOT EXISTS app_usage_session ON app_usage(session_id);
     PRAGMA user_version=1;`);
-  migrateModel(d);
+  migrateAgentState(d);
   globalDb.recallDb = d;
   return d;
 }
@@ -114,8 +113,7 @@ export function sessionRow(id: string) {
         plan: string;
         revision: number;
         model: WorkspaceSession["model"];
-        pi_state: string | null;
-        leaf: string | null;
+        ai_messages: string | null;
         domain: string | null;
         deployment: string | null;
       }
@@ -198,6 +196,7 @@ export function savePlan(id: string, plan: Plan) {
   });
 }
 export function privateRuntimeDir() {
+  // Keep the historical key directory so existing signed export receipts stay valid.
   const dir = path.join(process.cwd(), ".runtime/pi");
   mkdirSync(dir, { recursive: true });
   return dir;

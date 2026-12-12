@@ -401,7 +401,7 @@ export function Workspace() {
               </span>
               <div>
                 <strong>Build with Recall</strong>
-                <small>Pi agent · component placement</small>
+                <small>Vercel AI SDK · component placement</small>
               </div>
               <span className="online-dot" />
             </div>
@@ -724,9 +724,9 @@ export function Workspace() {
             {panel === "usage" && (
               <>
                 <p className="drawer-description">
-                  Azure or Gemini powers the Pi agent. Jev handles narrow
-                  decisions. Costs are estimates from versioned per-request
-                  rates, not provider invoices.
+                  Azure or Gemini powers the Vercel AI SDK agent. Jev handles
+                  narrow decisions. Costs are estimates from versioned
+                  per-request rates, not provider invoices.
                 </p>
                 <div className="usage-total">
                   <span>THIS SESSION · INFERENCE</span>
@@ -758,9 +758,9 @@ export function Workspace() {
                         <div>
                           <h3>
                             {provider === "azure"
-                              ? "Azure OpenAI · Pi"
+                              ? "Azure OpenAI · AI SDK"
                               : provider === "gemini"
-                                ? "Gemini 2.5 Flash-Lite · Pi"
+                                ? "Gemini 2.5 Flash-Lite · AI SDK"
                                 : "TypeSafe Jev · Cloudflare"}
                           </h3>
                           <p>
