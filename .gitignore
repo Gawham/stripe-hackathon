@@ -32,9 +32,20 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
+
+# Private runtime and mutable application data
+.runtime/
+workspaces/
+catalog/catalog.sqlite3
+catalog/*.bak
+catalog/*.sqlite3-wal
+catalog/*.sqlite3-shm
+playwright-report/
+test-results/
 
 # typescript
 *.tsbuildinfo
